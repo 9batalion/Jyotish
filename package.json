@@ -1,0 +1,36 @@
+{
+  "name": "jyotish-pwa",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test:ci": "vitest run",
+    "build": "tsc --noEmit && vite build",
+    "verify:dist": "node scripts/verify-dist.mjs",
+    "test:e2e": "playwright test",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "react-router-dom": "7.3.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.22.0",
+    "@playwright/test": "1.51.1",
+    "@types/node": "22.13.10",
+    "@types/react": "19.0.12",
+    "@types/react-dom": "19.0.4",
+    "@vitejs/plugin-react": "4.3.4",
+    "eslint": "9.22.0",
+    "globals": "16.0.0",
+    "typescript": "5.8.2",
+    "typescript-eslint": "8.26.1",
+    "vite": "6.2.2",
+    "vite-plugin-pwa": "0.21.2",
+    "vitest": "3.0.8"
+  }
+}

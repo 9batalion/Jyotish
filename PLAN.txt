@@ -1,0 +1,637 @@
+
+JYOTISH — plan implementacji aplikacji PWA
+══════════════════════════════════════════
+
+Wersja dokumentu: 1.1 · 28.11.2026  
+Status: specyfikacja do realizacji, nie gotowa aplikacja  
+Platforma: GitHub Pages / iOS / Android / desktop  
+Język: polski (PL), architektura przygotowana do EN  
+Tryb: local-first, offline-first, bez backendu
+Środowisko realizacji: ChatGPT na telefonie + integracja GitHub + GitHub Actions; bez lokalnego IDE, terminala i Codex.
+
+
+0. Realizacja wyłącznie z telefonu — nadrzędny tryb wykonawczy
+══════════════════════════════════════════════════════════════
+
+Użytkownik zarządza projektem z aplikacji ChatGPT na telefonie. GitHub jest jedynym repozytorium kodu i środowiskiem CI/CD; GitHub Pages jest hostingiem. Nie wymagać instalacji Node, npm, Git, Pythona, IDE ani Codex na urządzeniu użytkownika. W razie konieczności konfiguracji konta użyć mobilnej przeglądarki GitHub (Safari/Chrome), ewentualnie w trybie witryny desktopowej.
+
+0.1. Jednorazowe uruchomienie
+
+1. Użytkownik tworzy repozytorium `jyotish` w github.com/new, najlepiej inicjalizując README; wybór widoczności pozostaje jego decyzją. GitHub Pages jest dostępne dla publicznych repozytoriów na GitHub Free; prywatne repozytoria wymagają odpowiedniego płatnego planu GitHub. Nie umieszczać w repo danych osobowych ani sekretów; prywatność repo nie oznacza prywatności strony.
+2. Użytkownik łączy GitHub z ChatGPT i nadaje dostęp do repozytorium. Przekazuje jego adres lub nazwę `owner/jyotish`. Agent sprawdza widoczność repo, gałąź domyślną, istniejące pliki i faktyczne uprawnienia. Nie zakłada dostępu do zapisu na podstawie samego połączenia.
+3. Agent zapisuje dokument jako `PLAN.txt` w repo, tworzy `docs/PROGRESS.md`, `docs/DECISIONS.md` i minimalny szkielet testowy. Jeśli zapis nie działa, zgłasza konkretny komunikat; nie twierdzi, że commit został wykonany. Nie wymaga tokenu PAT w czacie.
+4. Agent przygotowuje `.github/workflows/ci.yml` i `.github/workflows/deploy.yml`. Modyfikowanie plików workflow wymaga osobnego uprawnienia Workflows. Jeśli integracja nie może ich zapisać, agent przygotowuje kompletny YAML, który użytkownik jednorazowo wkleja przez edytor GitHub w przeglądarce telefonu. Nie obchodzi ograniczeń uprawnień.
+5. Użytkownik w Settings → Pages wybiera Source: GitHub Actions. Ewentualne wymagane zatwierdzenia środowiska lub pull requestu wykonuje w GitHub na telefonie. Agent nie zmienia ustawień bezpieczeństwa ani widoczności bez zgody.
+
+0.2. Pętla implementacyjna ChatGPT + GitHub
+
+- Odczytać `PLAN.txt`, `docs/PROGRESS.md`, bieżące pliki i ostatnie wyniki CI. Ustalić rzeczywisty stan projektu, także gdy rozmowa jest nowa.
+- Wybrać pierwszy niezrealizowany etap, przygotować spójny zestaw plików, zapisać je przez integrację GitHub. Jeżeli narzędzia umożliwiają gałęzie i PR, pracować na gałęzi zadaniowej; w przeciwnym razie wykonywać małe logiczne commity, bez publikowania niedokończonych zmian. Nie deklarować atomowego zapisu wielu plików, jeżeli integracja wykonuje osobne commity. Publikację uruchamiać wyłącznie po kompletnej, zweryfikowanej zmianie.
+- GitHub Actions instaluje zależności, kompiluje kod, uruchamia testy jednostkowe, referencyjne i E2E oraz przechowuje logi i artefakty. Wszystkie polecenia npm z dalszych sekcji są instrukcjami dla runnera, nie dla użytkownika telefonu.
+- Przy pierwszym buildzie wygenerować prawdziwy `package-lock.json` na runnerze przez `npm install --package-lock-only --ignore-scripts` z przypiętymi wersjami Node i npm; pobrać i sprawdzić wynik jako artefakt, a następnie zapisać lockfile do repo (przez integrację lub kontrolowany PR bootstrapu, jeśli jest dostępny). Nie fabrykować lockfile; docelowe CI używa `npm ci`. Nie włączać cache npm przed powstaniem lockfile. Nie dawać standardowemu CI uprawnień zapisu do kodu.
+- Odczytać status workflow oraz logi dostępne przez integrację; poprawić błędy i ponownie uruchomić testy przez kolejny commit lub dostępny mechanizm ponownego uruchomienia. Jeżeli integracja nie pokazuje danego przebiegu, użytkownik może otworzyć zakładkę Actions i przekazać log lub odnośnik. Oceniać PASS tylko dla konkretnego zweryfikowanego SHA.
+- Zaktualizować `docs/PROGRESS.md`: etap, commit, testy, dowody, ograniczenia i następne zadanie. Publikować tylko z zatwierdzonej wersji main po przejściu wymaganych testów. W razie braku PR lub ochrony main zastosować ręczne `workflow_dispatch` dla publikacji zamiast automatycznego deployu z każdego commitu, aż do ustanowienia bezpiecznego procesu.
+- Przed końcem każdej sesji podać użytkownikowi wynik, status CI i następny krok. Nie deklarować, że ChatGPT kontynuuje samodzielnie po zakończeniu odpowiedzi; GitHub Actions może wykonywać już uruchomione zadania niezależnie od czatu. Jeśli workflow jeszcze trwa, następna sesja zaczyna od sprawdzenia jego wyniku.
+
+0.3. Testy na telefonie i instalacja
+
+Automatyczne testy Chromium oraz WebKit w CI nie zastępują fizycznego iPhone'a. Użytkownik otwiera rzeczywisty adres GitHub Pages w Safari, wybiera Udostępnij → Do ekranu początkowego (nazwa opcji zależy od wersji iOS), uruchamia aplikację, sprawdza kosmogram na danych syntetycznych, następnie tryb offline i ponowne uruchomienie. Na Androidzie odpowiednikiem jest instalacja z przeglądarki obsługującej PWA. Agent rejestruje rzeczywiste wyniki przekazane przez użytkownika; nie symuluje potwierdzenia z fizycznego urządzenia.
+
+0.4. Polecenie startowe do ChatGPT
+
+@GitHub Pracuj nad aplikacją Jyotish w repozytorium wskazanym przeze mnie. Przeczytaj PLAN.txt i docs/PROGRESS.md, jeśli istnieją. Realizuj plan wyłącznie przez integrację GitHub i GitHub Actions, bez wymagania ode mnie terminala, komputera ani Codex. Sprawdź dostęp, stan plików i CI. Wykonaj następny uzasadniony etap, zapisz kod, uruchom dostępne testy, przeanalizuj wyniki i uzupełnij rejestr postępu. Nie zgłaszaj sukcesu bez dowodów. Jeśli brakuje uprawnień lub konieczne jest jednorazowe ustawienie w GitHub, podaj dokładną instrukcję dla telefonu. Przy poleceniu „kontynuuj” wznowienie następuje od rzeczywistego stanu repozytorium.
+
+Dokumentacja trybu mobilnego: https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site ; https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages ; https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/choosing-permissions-for-a-github-app .
+
+
+1. Cel produktu
+═══════════════
+
+Zbudować instalowalną aplikację astrologii wedyjskiej (Jyotiṣa), która na podstawie daty, czasu i miejsca urodzenia generuje indywidualny kosmogram syderyczny, tradycyjne interpretacje, okresy planetarne oraz kalendarz tranzytów. Aplikacja ma przypominać natywny program mobilny, lecz pozostaje aplikacją webową PWA, instalowaną z przeglądarki, bez obowiązku publikacji w sklepach.
+
+Dwa niezależne poziomy wiarygodności:
+
+1. Obliczenia astronomiczne — odtwarzalne pozycje ciał niebieskich, czas, współrzędne i algorytmy przeliczeniowe, weryfikowane testami.
+2. Interpretacje Jyotish — tradycyjna symbolika i materiał do refleksji, nie naukowo potwierdzone prognozy zdarzeń ani narzędzie diagnostyczne. Nie przypisywać użytkownikowi nieuchronnego losu, chorób, śmierci, katastrof, obowiązkowych decyzji finansowych, szkolnych, zawodowych czy osobistych. Nie podawać rzekomych prawdopodobieństw wydarzeń bez podstaw empirycznych.
+
+
+2. Założenia i decyzje architektoniczne
+═══════════════════════════════════════
+
+| Obszar | Decyzja domyślna |
+|---|---|
+| Frontend | React + TypeScript strict + Vite |
+| Styl | CSS variables, CSS Modules, responsywność, motyw ciemny/jasny |
+| Nawigacja | HashRouter; poprawne odświeżanie na GitHub Pages |
+| PWA | vite-plugin-pwa + Workbox, service worker, Web App Manifest |
+| Astronomia | Swiss Ephemeris w WebAssembly przez adapter, kandydat `@swisseph/browser` |
+| Obliczenia | Web Worker, komunikaty typowane, brak obliczeń ciężkich w UI |
+| Strefy czasu | Wersjonowane dane IANA tzdb, jawne rozstrzyganie DST |
+| Geografia | Lokalny indeks GeoNames + ręczne współrzędne i strefa |
+| Dane | IndexedDB (np. Dexie), zapisy tylko na życzenie |
+| Walidacja | Zod lub równoważna biblioteka, także dla importu |
+| Wizualizacje | SVG, dostępne tabele tekstowe jako alternatywa |
+| Testy | Vitest, fast-check, Playwright, testy na fizycznych urządzeniach |
+| Hosting | Statyczny `dist/` publikowany przez GitHub Actions |
+| Licencja | AGPL-3.0 jako proponowana ścieżka dla Swiss Ephemeris; decyzja przed dystrybucją |
+
+Przypiąć konkretne wersje Node, menedżera pakietów, bibliotek, ephemeryd i tzdb po technicznym spike'u. Commitować lockfile; CI używa `npm ci`. Nie zakładać zgodności API biblioteki WASM przed sprawdzeniem.
+
+GitHub Pages nie uruchamia serwera Python/Node, bazy SQL ani prywatnych endpointów. Wszystkie funkcje bazowe muszą działać lokalnie; nie umieszczać sekretów w kodzie ani zmiennych `VITE_*`. Nie projektować płatnej usługi SaaS na GitHub Pages; ewentualna komercjalizacja wymaga przeglądu warunków hostingu i licencji oraz prawdopodobnie migracji hostingu.
+
+
+3. Zakres funkcjonalny i priorytety
+═══════════════════════════════════
+
+| Moduł | MVP 1.0 | Rozszerzenia 1.x/2.0 |
+|---|---|---|
+| Profile | tworzenie, edycja, usuwanie, import/eksport lokalny | porównywanie konfiguracji wykresu |
+| Kosmogram | D1 Rāśi, D9 Navāṃśa, 9 graha, ascendent, 12 domów | D2, D3, D7, D10, D12, D16, D20, D24, D27, D30, D40, D45, D60 po weryfikacji każdej reguły |
+| Nakshatra | 27 nakshatr, 108 pada, władcy, opis symboliki | rozszerzona biblioteka tradycji |
+| Daśā | Vimshottari: MD/AD/PD, oś czasu | dodatkowe systemy po udokumentowaniu |
+| Gochara | bieżące tranzyty, wybór daty, przejścia przez znaki | dokładne wyszukiwanie aspektów, stacje, kalendarz roczny |
+| Panchanga | tithi, vara, nakshatra, yoga, karana, wschód/zachód | święta regionalne i reguły lokalne |
+| Interpretacje | wersjonowane reguły, opis D1/D9, dziennik refleksji opcjonalny | wybrane yogi, Shadbala, Ashtakavarga, wybrane techniki Jaimini |
+| Raport | widok do druku / zapis PDF funkcją przeglądarki, JSON | samodzielny generator PDF |
+| PWA | instalacja, offline, aktualizacje, lokalne dane | eksport kalendarza ICS, opcjonalne przypomnienia zgodne z możliwościami platformy |
+
+Nie implementować na ślepo wszystkich varg jako `floor(n * longitude / 30)`: część wykresów ma odmienne reguły tradycyjne. Funkcje zaawansowane udostępniać dopiero po uzyskaniu testów porównawczych.
+
+
+4. UX / UI
+══════════
+
+Kierunek wizualny: ciemne indygo, złamane złoto, matowe powierzchnie, subtelna siatka geometryczna inspirowana diagramami wedyjskimi. Bez nadmiernych animacji, ozdobników ograniczających czytelność i fałszywych wskaźników pewności.
+
+Dolna nawigacja mobilna:
+
+- Dzisiaj — Panchanga dla wybranego miejsca, aktualne tranzyty, aktywny okres daśā, refleksja dnia.
+- Kundali — D1/D9, tabela planet, nakshatry, domy, opis reguł.
+- Okresy — interaktywna oś Vimshottari z filtrami MD/AD/PD i wyborem daty.
+- Kalendarz — miesięczny widok tranzytów, możliwość zmiany daty i miejscowości.
+- Więcej — profile, słownik pojęć, metodologia, ustawienia, prywatność, instalacja, kopie zapasowe.
+
+4.1. Pierwsze uruchomienie
+
+1. Wyjaśnienie działania offline i ograniczeń astrologii.
+2. Przycisk „Utwórz kosmogram” oraz „Wypróbuj na danych przykładowych”.
+3. Wprowadzanie daty, czasu (z dokładnością), miejscowości; alternatywnie współrzędne i strefa IANA.
+4. Podgląd przeliczenia czasu lokalnego na UTC, potwierdzenie dwuznaczności.
+5. Obliczenie w workerze i otwarcie D1.
+6. Opcjonalny zapis profilu pod pseudonimem; bez wymogu rejestracji, nazwiska, płci, numeru telefonu czy geolokalizacji.
+
+4.2. Widok Kundali
+
+- Północnoindyjski układ stałych domów oraz południowoindyjski układ stałych znaków; oba korzystają z identycznego modelu danych.
+- Przełącznik D1/D9. Zaznaczenie lagny, graha, R (retrogradacja), stopni i władców domów.
+- Tabela: graha, długość syderyczna, znak, stopień w znaku, dom, nakshatra, pada, prędkość, status.
+- Dotknięcie planety otwiera szczegóły wraz z wyjaśnieniem zastosowanej tradycji.
+- Tryb nieznanej godziny: nie generować fikcyjnego ascendentu/domów ani D9 lagny; pokazywać zakres możliwych pozycji Księżyca i kategorii, bez pozornej dokładności.
+
+4.3. Dostępność i ergonomia
+
+Obsługa klawiatury, focus, czytniki ekranu, semantyczne etykiety, tekstowy odpowiednik każdego wykresu, kontrast zgodny z WCAG 2.2 AA, elementy dotykowe docelowo min. 44 × 44 CSS px. Uwzględnić safe-area iOS, dynamic viewport, powiększenie, orientację ekranu i `prefers-reduced-motion`. Brak konieczności logowania. Nie wymuszać pełnego ekranu.
+
+
+5. Architektura danych i kodu
+═════════════════════════════
+
+```text
+jyotish/
+├── .github/workflows/
+│   ├── ci.yml
+│   └── deploy.yml
+├── public/
+│   ├── icons/
+│   ├── ephemeris/
+│   ├── geography/
+│   └── licenses/
+├── src/
+│   ├── app/                 # router, layout, providers
+│   ├── features/
+│   │   ├── onboarding/
+│   │   ├── dashboard/
+│   │   ├── profiles/
+│   │   ├── kundali/
+│   │   ├── dashas/
+│   │   ├── transits/
+│   │   ├── panchanga/
+│   │   ├── reports/
+│   │   └── settings/
+│   ├── core/
+│   │   ├── astronomy/       # adapter WASM, JD, flags
+│   │   ├── time/            # civil time, DST, UTC/UT1/TT
+│   │   ├── geography/
+│   │   ├── jyotish/         # rashi, houses, nakshatra, varga
+│   │   ├── dasha/
+│   │   ├── transit/
+│   │   ├── panchanga/
+│   │   └── interpretation/  # czyste reguły + ślady decyzji
+│   ├── workers/
+│   │   └── ephemeris.worker.ts
+│   ├── storage/             # schema, migracje, backup
+│   ├── components/
+│   ├── locales/pl/
+│   ├── content/rules/
+│   ├── pwa/
+│   └── styles/
+├── tests/
+│   ├── unit/
+│   ├── property/
+│   ├── reference/
+│   ├── fixtures/
+│   └── e2e/
+├── scripts/                 # budowa indeksów i kontrola danych
+├── docs/                    # metodologia i ADR
+├── index.html
+├── vite.config.ts
+├── package.json
+├── package-lock.json
+├── LICENSE
+├── THIRD_PARTY_NOTICES.md
+├── README.md
+└── PLAN.txt
+```
+
+Przepływ danych:
+
+```mermaid
+flowchart TD
+  A[Formularz urodzenia] --> B[Walidacja i strefa czasu]
+  B --> C[Web Worker: efemerydy WASM]
+  C --> D[Silnik Jyotish: D1 D9 nakshatra]
+  D --> E[Dashas i tranzyty]
+  D --> F[Reguły interpretacyjne]
+  E --> F
+  D --> G[Widoki SVG i tabele]
+  F --> G
+  G --> H[Opcjonalny zapis IndexedDB]
+  G --> I[Raport i eksport]
+```
+
+Domena `core/` nie importuje React, IndexedDB ani komponentów UI. Wszystkie wyniki obliczeń zależą od jawnego wejścia, konfiguracji i wersji danych. Aktualny czas przekazywać jako parametr, nie odczytywać go wewnątrz funkcji matematycznych.
+
+5.1. Kontrakty TypeScript (projekt)
+
+```ts
+type Graha = 'sun' | 'moon' | 'mars' | 'mercury' | 'jupiter'
+  | 'venus' | 'saturn' | 'rahu' | 'ketu';
+
+type BirthInput = {
+  date: string;                  // YYYY-MM-DD, Gregorian
+  localTime: string | null;      // HH:mm[:ss]
+  uncertaintyMinutes: number | null;
+  latitude: number;              // -90..90
+  longitude: number;             // -180..180; E positive
+  timeZone: string;              // IANA e.g. Europe/Warsaw
+  utcOffsetOverrideMinutes?: number; // jawne nadpisanie historyczne
+  dstChoice?: 'earlier' | 'later';
+  locationLabel: string;
+};
+
+type CalculationSettings = {
+  ayanamsa: 'lahiri';             // rozszerzyć po walidacji
+  nodeMode: 'mean' | 'true';
+  houseSystem: 'whole-sign';
+  dashaYearDays: 365.25 | 360;
+};
+
+type PlanetPosition = {
+  graha: Graha;
+  longitudeSidereal: number;
+  longitudeSpeedDegPerDay: number;
+  signIndex: number;             // 0..11
+  house: number | null;          // 1..12
+  nakshatraIndex: number;        // 0..26
+  pada: number;                 // 1..4
+};
+
+type CalculationReceipt = {
+  utcInstant: string;
+  utcOffsetMinutes: number;
+  julianDayUT: number;
+  julianDayTT: number;
+  ephemerisVersion: string;
+  ephemerisDataHash: string;
+  tzdbVersion: string;
+  engineVersion: string;
+  settings: CalculationSettings;
+  warnings: string[];
+};
+```
+
+Dla nieznanego czasu stosować osobny wariant wyniku (przedział), nie sztuczną pojedynczą wartość `utcInstant`. Dla dużej niepewności godziny pokazywać stabilne i niestabilne elementy osobno. Profile mają identyfikator losowy, opcjonalny pseudonim i wersję schematu. Dane wyliczone są cache'em możliwym do usunięcia i regeneracji.
+
+
+6. Silnik obliczeń
+══════════════════
+
+6.1. Konwencje MVP
+
+- Zodiak syderyczny (nirayana), ayanamsa Lahiri/Chitrapaksha.
+- Pozycje geocentryczne, ekliptyka daty, jawnie ustalone flagi pozornych pozycji zgodne z referencją Swiss Ephemeris. Nie odejmować ayanamsy drugi raz, jeśli API zwraca już współrzędne syderyczne.
+- Siedem klasycznych graha i węzły księżycowe Rahu/Ketu (domyślnie średni węzeł; prawdziwy opcjonalnie). Ketu = Rahu + 180° modulo 360°.
+- Domy Whole Sign, ascendent liczony dla rzeczywistego miejsca i czasu.
+- Wewnętrznie stopnie dziesiętne, przedziały półotwarte, zaokrąglenia wyłącznie w UI.
+- Wstępny zakres certyfikowanej funkcjonalności: 1900–2100, pod warunkiem sprawdzenia plików ephemeryd. Dla czasu sprzed 1970 r. ostrzeżenie o ograniczeniach tzdb; możliwe jawne nadpisanie offsetu. Nie zakładać, że lokalne strefy historyczne są kompletne.
+
+6.2. Czas, współrzędne i efemerydy
+
+1. Walidacja wejścia, dat przestępnych, czasu i strefy; format ISO.
+2. Rozwiązanie lokalnej daty i godziny przy pomocy wersjonowanych reguł IANA. Czas nieistniejący (DST gap) odrzucić; czas podwójny (DST fold) wymaga wyboru. Nie używać bieżącego offsetu systemu dla daty urodzenia.
+3. Przeliczenie UTC na właściwe skale przez interfejs Swiss Ephemeris; rozróżnić UT/UT1 i TT, zapisać ustawienia ΔT i ograniczenia biblioteki. Nie utożsamiać bez komentarza JD UTC z JD TT.
+4. Obliczenie planet, ascendentu, ayanamsy i prędkości. Używać odpowiedniego API `calc_ut` lub równoważnego z jego właściwą skalą wejściową.
+5. Sprawdzić flagi zwrotne i faktyczne źródło ephemeryd. Nie akceptować cichej zmiany na mniej dokładny model (np. Moshier); pokazać błąd lub jawny tryb ograniczony z osobnymi testami.
+6. Utrzymywać zasoby WASM i dane ephemeryd lokalnie. Worker inicjalizować raz, kolejkując wywołania; globalny stan biblioteki (tryb syderyczny, ścieżki danych) nie może wyciekać między zadaniami.
+
+Jeżeli wrapper nie obsługuje potrzebnych flag, plików, ascendentu, funkcji wschodu lub offline, opracować własny minimalny binding WASM albo wybrać inny sprawdzony wrapper. Nie zastępować obliczeń pseudolosowymi danymi.
+
+6.3. Rāśi, Bhāva, Nakshatra, Navāṃśa
+
+Dla syderycznej długości `λ` w stopniach:
+
+```text
+norm(x) = ((x % 360) + 360) % 360
+λ = norm(λ)
+sign = floor(λ / 30)                         # 0..11
+house = ((sign - ascSign + 12) % 12) + 1     # 1..12
+nakshatra = floor(λ * 27 / 360)             # 0..26
+pada = (floor(λ * 108 / 360) % 4) + 1       # 1..4
+navamsaSign = floor(λ * 9 / 30) % 12         # D9, 0..11
+```
+
+D9 liczyć niezależnie dla każdej graha i lagny. Domy D9 liczyć od lagny D9. Przypisać nakshatry zaczynając od Ashwini, ze słownikiem 27 nazw, transliteracji i władców. W pobliżu granic klasyfikacji sygnalizować wrażliwość na niepewność czasu i błędy numeryczne; nie przesuwać arbitralnie granic przez dodanie stałego epsilonu.
+
+6.4. Vimshottari Daśā
+
+| Kolejność | Lata |
+|---|---:|
+| Ketu | 7 |
+| Wenus | 20 |
+| Słońce | 6 |
+| Księżyc | 10 |
+| Mars | 7 |
+| Rahu | 18 |
+| Jowisz | 16 |
+| Saturn | 19 |
+| Merkury | 17 |
+
+Suma cyklu: 120 lat w konwencji systemu, nie przewidywana długość życia.
+
+```text
+n = floor(λMoon * 27 / 360)
+firstLord = sequence[n % 9]
+f = (λMoon * 27 / 360) - n
+balanceYears = years[firstLord] * (1 - f)
+fullMdStart = birthInstant - f * years[firstLord] * yearDays
+ADduration = MDduration * years[ADlord] / 120
+PDduration = ADduration * years[PDlord] / 120
+```
+
+Konwencja MVP: rok daśā = 365,25 doby jako jawny wybór implementacyjny; opcjonalny rok 360-dniowy po weryfikacji. Nie mieszać lat kalendarzowych z jednostką daśā. Pierwszą mahadaśę rozwinąć od pełnego początku (przed narodzeniem), dopiero potem przyciąć prezentację do daty urodzenia; AD i PD nie startują na nowo w chwili narodzin. Podokresy zaczyna władca okresu nadrzędnego, potem obowiązuje cykliczna kolejność. Liczyć czasy z pełną precyzją i dopiero na końcu formatować. Granice `[start, end)`; test ciągłości i zagnieżdżenia. Nie tworzyć arbitralnego wskaźnika „szczęścia” z daśā.
+
+6.5. Gochara — tranzyty
+
+Dla wybranego czasu obliczać pozycje z tą samą konfiguracją co kosmogram. W MVP wyświetlać aktualne znaki, domy względem lagny i Księżyca urodzeniowego, ruch retrogradacyjny oraz daty ingresów w obrębie wybranego zakresu.
+
+Algorytm zdarzeń: próbkowanie adaptacyjne zależne od prędkości, rozwijanie kąta (unwrap), bracketing i bisekcja/interpolacja z kontrolą błędu; wykrywać wielokrotne przejścia związane z retrogradacją. Stacje wykrywać przez zmianę znaku prędkości. Testować przejście przez 0° oraz granice okna. Długie zakresy liczyć porcjami w workerze z możliwością przerwania.
+
+6.6. Panchanga
+
+```text
+E = norm(λMoon - λSun)
+Tithi = floor(E / 12) + 1                  # 1..30
+KaranaIndex = floor(E / 6)                 # 0..59, nie 60 nazw
+Yoga = floor(norm(λMoon + λSun) * 27 / 360) + 1
+Nakshatra = floor(λMoon * 27 / 360) + 1
+```
+
+Mapowanie karana: indeks 0 = Kimstughna; 1–56 = cykl Bava, Balava, Kaulava, Taitila, Gara, Vanija, Vishti; 57 = Shakuni, 58 = Chatushpada, 59 = Naga. Weryfikować słownik i granice z referencją. Vara (dzień tygodnia) według lokalnego wschodu Słońca w przyjętej konwencji; przed wschodem obowiązuje poprzedni dzień tradycyjny. Oddzielać go od cywilnej daty kalendarzowej. Wyświetlać czasy zakończenia tithi/nakshatry/yogi, uwzględniając strefę. Dla obszarów polarnych bez wschodu/zachodu pokazać brak wyniku, nie wymyślać wartości. Udokumentować model refrakcji i wysokości obserwatora.
+
+
+7. Silnik interpretacji — bez LLM i API w MVP
+═════════════════════════════════════════════
+
+Deterministyczne reguły zapisane w JSON/TS, osobne pliki dla domen: graha w znakach/domach, nakshatry, władcy domów, drishti, wybrane yogi oraz okresy. Wynik składa się z oryginalnie napisanych, krótkich opisów; nie kopiować współczesnych książek ani płatnych baz horoskopów.
+
+Przykładowa struktura reguły:
+
+```json
+{
+  "id": "D1-MOON-H04-001",
+  "version": 1,
+  "tradition": "Parashari",
+  "conditions": { "chart": "D1", "graha": "moon", "house": 4 },
+  "category": "reflection",
+  "textKey": "moon_house_4_reflection",
+  "sourceRef": "pending-editorial-verification",
+  "limitations": ["requires_reliable_birth_time"],
+  "status": "draft"
+}
+```
+
+`draft` nie trafia do publicznego raportu. Każda zatwierdzona reguła ma źródło tradycyjne (wydanie, rozdział/wers lub inna identyfikowalna referencja), wersję, warunki aktywacji i testy. Mechanizm nie wykonuje dowolnego kodu z JSON; obsługuje jawnie dozwolone predykaty. Reguły sprzeczne przedstawiać jako różne interpretacje, nie jako uśrednioną prognozę. D1, D9, daśā i tranzyty pozostają osobnymi źródłami sygnałów symbolicznych. Żadna skala „pewności” nie może sugerować empirycznego prawdopodobieństwa.
+
+Raport ma sekcje: dane i metoda, Lagna/Rāśi/Nakshatra, wykresy, tabela graha, symbolika wybranych domów, aktualna daśā, aktualne tranzyty, pytania do refleksji oraz ograniczenia. Tekst przy każdym wniosku podaje, która reguła i pozycja go wywołały (przycisk „Dlaczego ten opis?”). Nie generować deterministycznych przepowiedni ani zaleceń dotyczących ryzykownych decyzji; nie używać języka straszącego karmą. Codzienny opis przeliczać po zmianie daty, wznowieniu aplikacji i zmianie strefy; żadnej obietnicy działania w tle po zamknięciu PWA.
+
+
+8. PWA i GitHub Pages
+═════════════════════
+
+8.1. Ścieżki i routing
+
+Dla przykładowego repo `jyotish`: `https://OWNER.github.io/jyotish/`. Nazwa repo jest konfigurowalna. Wszystkie zasoby (WASM, ikony, dane, worker) muszą respektować `import.meta.env.BASE_URL` lub URL generowane przez Vite. HashRouter pozwala na trasy `.../jyotish/#/kundali` bez reguł przekierowania na serwerze. Własna domena lub repo `OWNER.github.io` używa `base: '/'`.
+
+Przykładowa konfiguracja startowa (sprawdzić z wybraną wersją pluginu):
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+const base = process.env.PAGES_BASE || '/';
+export default defineConfig({
+  base,
+  plugins: [react(), VitePWA({
+    registerType: 'prompt',
+    scope: base,
+    manifest: {
+      id: base,
+      name: 'Jyotish — Astrologia Wedyjska',
+      short_name: 'Jyotish',
+      lang: 'pl',
+      start_url: base,
+      scope: base,
+      display: 'standalone',
+      background_color: '#101322',
+      theme_color: '#101322',
+      icons: [
+        { src: `${base}icons/icon-192.png`, sizes: '192x192', type: 'image/png' },
+        { src: `${base}icons/icon-512.png`, sizes: '512x512', type: 'image/png' },
+        { src: `${base}icons/maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+      ]
+    },
+    workbox: {
+      cleanupOutdatedCaches: true,
+      navigateFallback: `${base}index.html`,
+      globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,wasm,json,se1}'],
+      maximumFileSizeToCacheInBytes: 16 * 1024 * 1024
+    }
+  })]
+});
+```
+
+Limit 16 MiB per asset jest przykładowy, nie gwarantuje zmieszczenia wszystkich danych. Po buildzie przeanalizować faktyczny manifest precache, łączny rozmiar i wszystkie formaty plików efemeryd oraz indeksu geograficznego; w razie potrzeby dzielić dane na paczki. Nie używać zewnętrznych fontów/CDN. W `index.html` dodać apple-touch-icon i metadane; używać ścieżek z base.
+
+8.2. Offline i aktualizacje
+
+- Precache: shell, chunk'i JS/CSS, fonty, WASM, wymagane pliki efemeryd, reguły interpretacji, podstawowy indeks miast i tzdb. Jeżeli dane opcjonalne są duże, pobierać je na wyraźne żądanie i weryfikować sumę kontrolną.
+- Stan „Gotowe do pracy offline” dopiero po instalacji cache i rzeczywistym sprawdzeniu kompletności obowiązkowych zasobów. Pierwsze uruchomienie wymaga internetu. Przeglądarka może usunąć dane przy presji pamięci; oferować eksport i jasny komunikat.
+- Aktualizacja przez `virtual:pwa-register` (lub odpowiednik) z komunikatem „Dostępna nowa wersja”; aktywować po zakończeniu bieżącego formularza. Dane IndexedDB migrować transakcyjnie; nie usuwać ich przy wymianie service workera.
+- Service worker nie przechwytuje ani nie zapisuje danych urodzeniowych w cache HTTP. Wszystkie pliki statyczne mają znane wersje. Błędy init WASM i brak plików prowadzą do kontrolowanego ekranu diagnostycznego.
+- iOS: instrukcja instalacji przez Safari → udostępnij → dodaj do ekranu początkowego (nazwy opcji zależą od systemu). Android: instalacja z menu lub dostępnego zdarzenia `beforeinstallprompt`. Desktop: instalacja w obsługiwanej przeglądarce. Nie zakładać dostępności promptu na iOS.
+- Powiadomienia i zadania okresowe w tle nie są gwarantowane przez PWA; MVP ich nie wymaga. Opcjonalny eksport ICS może służyć do samodzielnego dodania zdarzeń do kalendarza.
+
+
+9. CI/CD
+════════
+
+Przykładowy workflow publikacji. Numery głównych wersji akcji to punkt startowy; przed użyciem sprawdzić aktualną kompatybilność i przypiąć SHA commitów zaufanych wydań. Plik `.nvmrc` ma wskazywać konkretną wspieraną wersję Node wybraną w fazie 0.
+
+```yaml
+# .github/workflows/deploy.yml
+name: Deploy Jyotish PWA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/configure-pages@v5
+        id: pages
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:ci
+      - run: npm run build
+        env:
+          PAGES_BASE: ${{ steps.pages.outputs.base_path || '' }}/
+      - run: npm run verify:dist
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          PAGES_BASE: ${{ steps.pages.outputs.base_path || '' }}/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+```
+
+Skonfigurować Settings → Pages → Source: GitHub Actions. Repo musi mieć odpowiednie uprawnienia i plan GitHub; opublikowana strona nie jest automatycznie prywatna nawet przy prywatnym repo. Używać wyłącznie syntetycznych fixtures. Osobny workflow `ci.yml` dla PR (tylko read permissions) ma wykonywać lint/typecheck/unit/property/reference/build/E2E bez deploy. `verify:dist` kontroluje base, manifest, scope, cache, brak sekretów, zasoby i rozmiar. Testować wynik `vite preview` pod rzeczywistą ścieżką projektu, nie wyłącznie root. Dodać smoke test po wdrożeniu (HTTP 200 i poprawne manifest/worker, bez profili). Przy błędzie zatrzymać publikację. Rollback: ponowne wdrożenie poprzedniego zweryfikowanego commitu z zachowaniem kompatybilności schematu danych.
+
+
+10. Prywatność, bezpieczeństwo i licencje
+═════════════════════════════════════════
+
+- Bez kont, analityki, reklam, fingerprintingu, zewnętrznych API i żądań geolokalizacji w MVP. Dane profilu nie są w adresie URL, logach, telemetryce ani repozytorium.
+- Miejscowości wyszukiwać lokalnie; ręczne wprowadzenie współrzędnych nie wymaga podania adresu zamieszkania. Użytkownik może użyć danych przykładowych zamiast swoich.
+- IndexedDB jest magazynem lokalnym, nie sejfem: bez gwarancji poufności przed innymi osobami mającymi dostęp do urządzenia. Udostępnić tryb bez zapisu, usunięcie pojedynczego profilu i wszystkich danych, opcjonalny eksport. Eksport JSON zawiera dane urodzeniowe — ostrzec przed udostępnianiem. Raport domyślnie bez pełnych danych osobowych.
+- Walidować rozmiar i schemat importu; nie renderować HTML z plików użytkownika. Nie używać `dangerouslySetInnerHTML` dla treści niesprawdzonych. Stosować CSP możliwą do wdrożenia na statycznym hostingu; sprawdzić WASM i worker. Nie obiecywać dowolnych nagłówków HTTP na Pages.
+- Swiss Ephemeris: AGPL lub licencja profesjonalna. Przed publicznym wydaniem zweryfikować obowiązki całego projektu i wrappera. W ścieżce AGPL udostępniać kompletny odpowiedni kod źródłowy, noty licencyjne i instrukcje odtworzenia. Jeśli wymagany zamknięty kod, wstrzymać dystrybucję do uzyskania właściwych licencji lub wyboru niezależnego silnika.
+- GeoNames: zweryfikować licencję aktualnego zrzutu, wskazać autora i CC BY 4.0, źródło i zmiany w `THIRD_PARTY_NOTICES.md`. Wersjonować hash paczki. Małe miejscowości nieujęte w indeksie obsłużyć ręcznie. Nie wysyłać zapytań do geokoderów zewnętrznych.
+- Własne lub prawidłowo licencjonowane fonty, ikony, grafika, teksty i dane referencyjne. Dokumentacja astrologiczna służy do odtworzenia reguł, nie kopiowania chronionych interpretacji.
+
+
+11. Testy i kryteria akceptacji
+═══════════════════════════════
+
+11.1. Matematyka i referencje
+
+- Niezależnie przygotowane fixtures porównawcze z natywną Swiss Ephemeris (`swetest` lub binding Python w CI) oraz referencyjnym programem Jyotish (np. JHora) w identycznych ustawieniach. Nie uznawać tej samej implementacji WASM za niezależny dowód poprawności reguł tradycyjnych.
+- Minimum 30 syntetycznych kosmogramów: Warszawa, Delhi, Nowy Jork, Sydney, UTC, równik, wysokie szerokości, strefy +05:30/+05:45, daty historyczne, granice znaków i nakshatr, retrogradacja.
+- Docelowe tolerancje testowe: planety i ayanamsa ≤ 1″, ascendent ≤ 5″ przy zgodnym modelu, czasy ingresów ≤ 60 s wobec identycznej konwencji; nie reklamować tych progów jako osiągniętej dokładności. Oceniać różnicę kołową kątów. Tolerancje dotyczą zgodności implementacji, nie jakości nieznanej godziny.
+- Weryfikować zgodność D1/D9, nakshatr, pada i domów poza niepewną granicą; przypadki graniczne mają własne oczekiwane zachowanie. Dasha: zgodność dat po dopasowaniu jednostki roku i algorytmu podokresów; cel ≤ 60 s dla niezależnych fixtures matematycznych, porównania JHora dokumentować z dokładnością wyświetlania. Panchanga: sprawdzić także wschód, konwencję refrakcji i granice dnia.
+- Testy inwariantów: `0 ≤ norm(x) < 360`; Rahu/Ketu różnią się o 180° modulo 360°; 27 nakshatr × 4 pada; 120 lat daśā; przedziały ciągłe bez nakładania; 9 graha bez duplikatów.
+- Testy graniczne: 0°, 360°, 30°, 13°20′, 3°20′, wartości tuż poniżej/powyżej; daty przestępne; Warsaw DST 2024-03-31 02:30 (brak), 2024-10-27 02:30 (dwie możliwości); nieznana godzina; historyczne nadpisanie offsetu; brak pliku efemeryd i uszkodzony WASM.
+
+11.2. Produkt i offline
+
+| Test | Kryterium zaliczenia |
+|---|---|
+| E2E profil | utworzenie, odczyt, edycja, usunięcie, import/eksport |
+| Offline | po potwierdzonym pobraniu zasobów, w trybie samolotowym uruchamia się nowy kosmogram, D1/D9, daśā, Panchanga i podstawowe tranzyty |
+| Routing | odświeżenie każdej trasy pod `/jyotish/` bez 404 |
+| Aktualizacja | nowa wersja SW, brak utraty formularza lub danych profilu |
+| Prywatność | brak żądań z danymi urodzeniowymi; brak zależności runtime od zewnętrznych domen |
+| Urządzenia | fizyczny iPhone Safari + instalacja, Android Chrome + instalacja, desktop; Playwright WebKit nie zastępuje testu iPhone'a |
+| Dostępność | automatyczna kontrola axe plus ręczna obsługa klawiaturą i czytnikiem |
+| Budżet | cel: shell JS+CSS do 500 KiB gzip, pakiet podstawowy offline do 15 MiB transferu; pomiar, nie gwarancja |
+| Wydajność | cel: pierwszy kosmogram do 3 s po inicjalizacji na średnim telefonie, płynny interfejs podczas obliczeń |
+
+Raport testowy musi zapisywać wersje zależności, dane wejściowe, ustawienia, wyniki i odstępstwa. Przebiegi losowe mają stałe seedy. Jeżeli cele wydajnościowe nie zostaną spełnione, zmniejszyć rozmiary paczek lub udokumentować świadomą zmianę budżetu; nie usuwać testów.
+
+
+12. Roadmapa implementacyjna — kolejność dla ChatGPT + GitHub
+═════════════════════════════════════════════════════════════
+
+Faza 0 — techniczny spike (blokuje resztę)
+
+- [ ] Sprawdzić dostęp GitHub, utworzyć rejestr postępu, minimalny szkielet, workflow bootstrap i zweryfikować lockfile oraz działanie CI zgodnie z sekcją 0.
+
+- [ ] Utworzyć ADR dotyczące licencji, wyboru ephemeryd, stref czasowych, offline i metod Jyotish.
+- [ ] Zweryfikować API wrappera, obsługę plików, Lahiri, ascendent, węzły, wschód/zachód i zgodność WebKit.
+- [ ] Przygotować minimalny PWA + WASM, zbudować w GitHub Actions i sprawdzić pod `/jyotish/` w symulacji offline; potwierdzić na telefonie po wdrożeniu.
+- [ ] Ustalić wersje zależności, licencje, zestaw referencyjny i rozmiary paczek.
+- [ ] Bramka GO: przynajmniej jedno rzeczywiste, sprawdzone obliczenie i działanie offline; w przeciwnym razie REVISE silnik.
+
+Faza 1 — fundament aplikacji
+
+- [ ] Repo, TypeScript strict, lint, test runner, GitHub Actions.
+- [ ] App shell, HashRouter, dolna nawigacja, motywy, manifest, ikony, tryb offline.
+- [ ] Formularz, lokalny indeks miejsc, strefy, IndexedDB, opcjonalne profile.
+- [ ] Bramka: test E2E zapisu i odświeżenia pod ścieżką repozytorium.
+
+Faza 2 — astronomia i kosmogram
+
+- [ ] Adapter, worker, konwencje czasu, pozycje, ascendent, nakshatra/pada, D1/D9.
+- [ ] Wykresy SVG i tabela, tryb nieznanej godziny, raport metodologiczny.
+- [ ] Fixtures i testy inwariantów. Bramka: tolerancje z sekcji 11 lub jawne REVISE.
+
+Faza 3 — okresy i kalendarz
+
+- [ ] Vimshottari MD/AD/PD oraz interaktywna oś.
+- [ ] Tranzyty i wyszukiwanie ingresów, Panchanga z czasem lokalnym.
+- [ ] Bramka: testy granic, ciągłości i pracy offline.
+
+Faza 4 — interpretacja i raport
+
+- [ ] Słownik pojęć i reguły ze sprawdzonymi źródłami; jawne ślady decyzji.
+- [ ] Widok dzienny, raport, druk, kopia zapasowa; kontrola treści i prywatności.
+- [ ] Bramka: żadna niezweryfikowana reguła w publicznym raporcie, brak deterministycznych prognoz.
+
+Faza 5 — wydanie 1.0
+
+- [ ] Testy urządzeń, aktualizacji, dostępności, wydajności i prywatności.
+- [ ] Licencje, README, dokumentacja metodologiczna, changelog, tag wydania.
+- [ ] Deploy GitHub Pages i smoke test; potwierdzić URL i instalację z fizycznych urządzeń.
+- [ ] GO wyłącznie po zaliczeniu wszystkich krytycznych bramek. Zgłosić niespełnione elementy, zamiast przedstawiać je jako ukończone.
+
+
+13. Instrukcja dla agenta implementującego
+══════════════════════════════════════════
+
+Ten `PLAN.txt` jest źródłem wymagań, nie dowodem ukończenia prac. Najpierw zbadaj istniejące repozytorium, jeśli jest dostępne; nie nadpisuj działającego kodu bez uzasadnienia. Gdy repo jest puste, rozpocznij od fazy 0. Po każdym etapie wykonaj testy, uzupełnij `docs/PROGRESS.md`, zapisz decyzje w ADR i commituj logiczne zmiany. Stosuj statusy TODO/IN PROGRESS/PASS/FAIL/BLOCKED. Nie oznaczaj funkcji jako PASS na podstawie samego napisania kodu. Nie fabrykuj wyników testów, źródeł, dat, pozycji planet ani działania na urządzeniu, którego nie sprawdzono. Rozwiązuj rutynowe problemy samodzielnie, a blokady licencyjne, brak dostępu do repo lub brak możliwości walidacji jawnie dokumentuj. Nie wysyłaj danych urodzeniowych do repo, usług zewnętrznych ani LLM. Nie twórz automatyzacji publikującej niezbadane treści. Poniższe polecenia wykonuje runner GitHub Actions (npm run dev może służyć wyłącznie pomocniczo, a testy korzystają z serwera preview); użytkownik nie potrzebuje terminala:
+
+```bash
+npm ci
+npm run dev
+npm run lint
+npm run typecheck
+npm run test:ci
+npm run build
+npm run verify:dist
+npm run test:e2e
+```
+
+Skrypty i zależności należy faktycznie utworzyć podczas wdrożenia. Pierwszym użytecznym rezultatem powinien być mały, ale rzeczywisty kosmogram D1 offline, a nie zestaw atrap UI.
+
+
+14. Definition of Done
+══════════════════════
+
+MVP jest ukończone, gdy aplikacja działa z GitHub Pages, daje się zainstalować jako PWA, oblicza kosmogram i wymagane moduły bez sieci po inicjalnym pobraniu, pozwala usunąć i wyeksportować dane lokalne, publikuje metodologię i licencje, a testy referencyjne oraz testy na urządzeniach przechodzą z udokumentowanymi wynikami. Nieukończone funkcje muszą pozostać oznaczone jako eksperymentalne lub niedostępne.
+
+
+15. Źródła techniczne i metodologiczne
+══════════════════════════════════════
+
+Zweryfikowane na etapie planowania (28.11.2026), do ponownego sprawdzenia w fazie 0:
+
+- Vite, Deploying a Static Site (https://vite.dev/guide/static-deploy.html) — base i publikacja.
+- GitHub Docs, Configuring a publishing source (https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) oraz Deploying automatically (https://docs.github.com/en/get-started/start-your-journey/deploying-your-website-automatically).
+- GitHub Docs, GitHub Pages limits (https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/github-pages-limits).
+- MDN, Making PWAs installable (https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable) i Offline and background operation (https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Offline_and_background_operation).
+- Vite PWA, Update prompt (https://vite-pwa-org.netlify.app/guide/prompt-for-update), FAQ (https://vite-pwa-org.netlify.app/guide/faq).
+- Astrodienst, Swiss Ephemeris documentation (https://www.astro.com/swisseph/swisseph.htm) — konwencje i licencje; kandydat wrappera (https://github.com/swisseph-js/swisseph/blob/main/packages/browser/README.md).
+- IANA, Time zone theory (https://data.iana.org/time-zones/theory.html); MDN, Temporal.ZonedDateTime (https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal/ZonedDateTime).
+- GeoNames, katalog danych (https://download.geonames.org/export/dump/) — źródło do sprawdzenia przed bundlowaniem; informacja o licencji danych pochodnych (https://github.com/datasets/world-cities).
+- Vimshottari — przykład konwencji obliczeń (https://jyotishpath.org/dasha/) oraz opis algorytmu (https://www.navamsha.in/blog/vimshottari-dasha-calculation-explained). Są to źródła opisujące praktykę astrologiczną, nie dowody skuteczności predykcyjnej. Docelową specyfikację reguł porównać z identyfikowalnymi wydaniami tekstów tradycyjnych i oprogramowaniem referencyjnym.
+
+
+16. Otwarte ryzyka i decyzje do walidacji
+═════════════════════════════════════════
+
+1. Nie wskazano konkretnego repozytorium ani domeny; `/jyotish/` jest przykładem, nie istniejącym adresem.
+2. Nie ustalono modelu dystrybucji; zakładam publiczny, bezpłatny projekt z rozważaną licencją AGPL. Weryfikacja licencji stanowi twardą bramkę.
+3. Nie wykonano spike'u WASM, rzeczywistych obliczeń referencyjnych, builda ani deployu; fragmenty konfiguracji są projektowe.
+4. Historyczne strefy czasu, granice nakshatr i czas urodzenia mają istotny wpływ na klasyfikację. Nie gwarantować dokładności przed walidacją.
+5. Wybrane konwencje Lahiri, Whole Sign, mean node i 365,25 doby są decyzjami projektowymi, a nie jedynym obowiązującym standardem Jyotish.
+6. Wersje bibliotek i akcji CI, dokładny zestaw klasycznych reguł oraz budżety wydajności wymagają sprawdzenia podczas implementacji.
+
+7. Nie wskazano repozytorium, nie sprawdzono jego uprawnień, nie wykonano commitów ani workflow. Zapis plików, odczyt logów i ustawienia Pages zależą od rzeczywistych uprawnień integracji i konta.
