@@ -1,0 +1,1 @@
+All runtime and testing commands run in GitHub Actions, never on the user's phone. `package-lock.json` must originate from `npm install --package-lock-only --ignore-scripts` in a pinned runner; do not generate a fabricated lockfile.
