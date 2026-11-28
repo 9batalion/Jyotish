@@ -15,3 +15,7 @@ IANA timezone data with DST gap/fold handling; Lahiri sidereal zodiac, whole-sig
 ## ADR-0004 — Offline scope (2026-11-28)
 Status: PROVISIONAL.
 PWA shell may precache offline; complete astronomy offline remains blocked until WASM, ephemeris files and storage verification pass.
+
+## ADR-0005 — Browser Swiss Ephemeris candidate review (2026-11-28)
+Status: UNDER EVALUATION (documentation review only, no runtime proof).
+The documented `@swisseph/browser` wrapper supports WASM initialization, `setSiderealMode(SiderealMode.Lahiri)`, `getAyanamsaExUt`, `calculatePosition`, `calculateHouses`, `calculateNodesAndApsides`, `calculateRiseTransitSet` and `loadEphemerisFiles` with in-memory bytes. Source: https://github.com/swisseph-js/swisseph/blob/main/packages/browser/README.md . The default bundled model is Moshier; Swiss file-based calculation MUST request the proper flag and check the returned flags, and all required data must be bundled locally. Browser Safari/WebKit compatibility and output agreement have NOT been tested. Source indicates AGPL-3.0; legal compatibility review remains mandatory before distribution. No wrapper code or ephemeris data has been bundled yet.
