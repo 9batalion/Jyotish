@@ -25,3 +25,9 @@ REVISE / continue phase 0, not GO to astronomical MVP. The present PWA shell is 
 Next: validate exact browser wrapper API and licensing, implement a typed worker adapter using correctly configured Lahiri and real ephemeris assets, run an independent reference check, then certify offline behavior. Preserve manual-only deploy until this gate passes.
 
 Do not mark later commits PASS until their own CI check is inspected.
+
+## 2026-11-29 — Ephemeris spike
+- PASS — main CI [46198033830](https://github.com/9batalion/Jyotish/actions/runs/46198033830) on d87ac4c9603aed8200c9bed79e7cfb4c76fbba80.
+- IMPLEMENTED / UNTESTED — strict Swiss/sidereal/speed flag checks, finite output validation, D1 classification and Ketu derivation; synthetic unit tests on PR #2.
+- RUNNING — isolated npm package inspection of @swisseph/browser@1.6.0; version taken from upstream main package manifest, registry availability not yet confirmed. No runtime dependency or public deployment added.
+- Next: inspect package probe and PR CI logs; verify actual return flags and WASM API, license and data provenance before integration. No astronomical accuracy claim.
